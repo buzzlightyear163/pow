@@ -102,7 +102,8 @@ async function seal(c: Record<string, string>) {
   if (!on) return `keeper ${kp.publicKey.toBase58()} needs test SOL`;
   const pend = await sql`select hash from pow.shares where seal is null order by at, hash limit 5000`;
   if (!pend.length) return 'nothing to seal';
-  const root = createHash('sha256').update(pend.map((p) => Buffer.from(p.hash).toString('hex')).join('')).digest('hex');
+  const hashes = pend.map((p) => Buffer.from(p.hash).toString('hex'));
+  const root = createHash('sha256').update(hashes.join('')).digest('hex');
   const [r] = await sql`select max(id) id from pow.rounds`;
   const conn = new Connection(TESTNET, 'confirmed');
   const tx = new Transaction().add(new TransactionInstruction({ keys: [], programId: MEMO,
@@ -118,7 +119,7 @@ async function seal(c: Record<string, string>) {
     if (s && s.confirmationStatus !== 'processed') {
       await sql.begin(async (t) => {
         const [x] = await t`insert into pow.seals (sig, count, root, round) values (${sig}, ${pend.length}, ${root}, ${r.id}) returning id`;
-        await t`update pow.shares set seal = ${x.id} where hash = any(${pend.map((p) => p.hash)}::bytea[])`;
+        await t`update pow.shares set seal = ${x.id} where hash in (select decode(h, 'hex') from unnest(${hashes}::text[]) h)`;
       });
       return sig;
     }
