@@ -7,7 +7,7 @@ const AMM = new PublicKey('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA');
 const TOKEN = new PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
 const ATA = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
 const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
-const RENT = 890_880; // the vault's rent, not a fee
+const RENT = 329_600; // the vault's rent, not a fee
 
 type Acc = { data: Buffer; lamports: number; owner: string } | null;
 const pda = (seeds: Uint8Array[], p: PublicKey) => PublicKey.findProgramAddressSync(seeds, p)[0];
