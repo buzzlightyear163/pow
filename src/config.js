@@ -5,8 +5,8 @@ export const SITE = {
   // Contract address: paste it here when the coin is live on pump.fun.
   ca: '',
   // The server (Supabase). The publishable key is meant to be public.
-  api: import.meta.env.VITE_API || '',
-  apiKey: '',
+  api: import.meta.env.VITE_API || 'https://bfkvjfxikgcucppmwill.supabase.co',
+  apiKey: 'sb_publishable_-6ibhnoyIaG2O3w-4aQgUw_43DJ5WAA',
   // X (Twitter) profile of the coin.
   x: 'https://x.com/',
   // Your domain, e.g. https://pow.example (used for share links only).
