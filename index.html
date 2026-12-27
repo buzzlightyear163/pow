@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POW: proof of work, paid in SOL</title>
+<meta name="description" content="Solana runs on proof of stake. POW runs on work: your browser hashes live Solana testnet blocks and the coin's creator fees pay miners in SOL every day.">
+<meta name="theme-color" content="#070b16">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="POW: proof of work, paid in SOL">
+<meta property="og:description" content="Your browser does the work on live Solana testnet blocks. Creator fees pay the miners in SOL.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#mine" aria-label="POW home">
+    <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pow-mark" width="100" height="100"/></svg>
+    <span>POW</span>
+  </a>
+  <nav class="links" aria-label="Sections">
+    <a href="#board">Board</a><a href="#pot">Pot</a><a href="#proofs">Proofs</a><a href="#how">How it works</a>
+  </nav>
+  <button class="ca" id="caBtn" type="button"><span>CA</span><code id="caText"></code></button>
+  <a class="buy" id="buyLink" href="https://pump.fun">Buy $POW</a>
+</header>
+
+<main>
+<section class="hero" id="mine">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="hero-in" id="rig">
+    <div class="copy">
+      <p class="kicker"><span class="lamp" id="lamp"></span><span id="rigState">Rig idle</span></p>
+      <h1>Proof of work, paid in SOL.</h1>
+      <p class="lede">Solana runs on proof of stake. $POW runs on work: your browser hashes live Solana testnet blocks, and the coin's creator fees pay the miners in SOL every day, by points.</p>
+      <form class="dock" id="rigForm" novalidate>
+        <label for="addr">Payout address</label>
+        <input id="addr" name="addr" autocomplete="off" spellcheck="false" placeholder="Your Solana wallet address">
+        <div class="dock-row">
+          <label class="threads" for="threads">Threads <select id="threads"></select></label>
+          <button id="go" type="submit">Start mining</button>
+        </div>
+        <p class="hint" id="addrHint">No wallet connect, no signing. Hold 100,000 $POW in this wallet to get paid.</p>
+      </form>
+    </div>
+
+    <div class="stage" aria-live="polite">
+      <div class="art" aria-hidden="true">
+        <div class="frame">
+          <div class="gpu"><span class="fan"></span><span class="fan"></span><i class="tag">POW-01</i><b class="leds"></b></div>
+          <div class="gpu"><span class="fan"></span><span class="fan"></span><i class="tag">POW-02</i><b class="leds"></b></div>
+          <div class="gpu"><span class="fan"></span><span class="fan"></span><i class="tag">POW-03</i><b class="leds"></b></div>
+        </div>
+        <div class="floor"></div>
+      </div>
+      <div class="readout">
+        <div class="rate"><b id="rate">0</b><span id="rateUnit">H/s</span></div>
+        <dl class="stats">
+          <div><dt>Shares</dt><dd id="sFound">0</dd></div>
+          <div><dt>Points today</dt><dd id="sPoints">0</dd></div>
+          <div><dt>Best hash</dt><dd id="sBest">0 zero bits</dd></div>
+          <div><dt>Hashes</dt><dd id="sTotal">0</dd></div>
+        </dl>
+      </div>
+      <div class="board-lights">
+        <div class="leds-grid" id="ledGrid" aria-hidden="true"></div>
+        <p>Every light is a hash with 16 or more leading zero bits. The bright ones are shares.</p>
+      </div>
+      <div class="round">
+        <div class="round-top"><span>Round <b id="roundNo">–</b> on Solana testnet</span><span id="roundLeft"></span></div>
+        <code id="roundHash">waiting for a blockhash</code>
+      </div>
+      <ol class="stream" id="stream" aria-label="Latest hashes from this rig"></ol>
+      <p class="note" id="rigNote"></p>
+    </div>
+  </div>
+</section>
+
+<div class="strip" aria-label="Live numbers">
+  <div class="strip-in">
+    <div><span>Network</span><b>Solana testnet</b></div>
+    <div><span>Difficulty</span><b id="tDiff">–</b></div>
+    <div><span>Miners today</span><b id="tMiners">–</b></div>
+    <div><span>Shares today</span><b id="tShares">–</b></div>
+    <div><span>Pot today</span><b id="tPot">–</b></div>
+  </div>
+</div>
+
+<section class="sec" id="board">
+  <div class="wrap split">
+    <div class="sec-head">
+      <h2>Today's miners</h2>
+      <p>Points reset at 00:00 UTC. A share that clears the difficulty is worth 1 point. Every extra zero bit doubles it, up to 64.</p>
+      <p>Each wallet can earn up to <b id="capText">5,000</b> points a day, and only wallets holding <b id="holdText">100,000</b> $POW get paid.</p>
+    </div>
+    <div class="panel">
+      <table class="stack">
+        <thead><tr><th>Rank</th><th>Miner</th><th>Points</th><th>Share of pot</th></tr></thead>
+        <tbody id="boardBody"><tr><td colspan="4">Loading the board</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="pot">
+  <div class="wrap split">
+    <div class="sec-head">
+      <h2>The pot pays miners every day.</h2>
+      <p>Every buy and sell of $POW on pump.fun pays a creator fee. The pot is what the coin has earned in fees since 00:00 UTC, read live from mainnet.</p>
+      <p>When the day ends, balances are checked and the payout list is locked. The miners' part is then sent out in SOL.</p>
+    </div>
+    <div class="potcard">
+      <div class="pot-big"><b id="potSol">–</b><span>SOL in creator fees today</span></div>
+      <div class="split-bar" aria-label="How the pot splits"><i id="splitMiners" style="width:90%"></i></div>
+      <div class="split-legend"><span><b id="splitPct">90%</b> to miners</span><span><b id="keepPct">10%</b> keeps the keeper and servers running</span></div>
+      <dl class="pot-rows">
+        <div><dt>To miners today</dt><dd id="potMiners">–</dd></div>
+        <div><dt>Points today</dt><dd id="potPoints">–</dd></div>
+        <div><dt>One paid point is worth</dt><dd id="potPer">–</dd></div>
+      </dl>
+      <a class="plain" id="potWallet" href="#pot" hidden>View the fee vault on Solana Explorer</a>
+      <button class="plain" id="lastList" type="button" hidden></button>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="proofs">
+  <div class="wrap">
+    <div class="sec-head wide">
+      <h2>Every batch of shares is sealed on testnet.</h2>
+      <p>The keeper writes one memo transaction to Solana testnet with the number of shares and a fingerprint of all of them. Anyone can open it on the explorer.</p>
+    </div>
+    <ul class="seals" id="seals"></ul>
+  </div>
+</section>
+
+<section class="sec" id="how">
+  <div class="wrap">
+    <h2>How a share becomes SOL</h2>
+    <ol class="steps">
+      <li><b>Paste your wallet</b><span>Only the address. Nothing to sign or connect.</span></li>
+      <li><b>Your rig hashes</b><span>Each thread tries millions of nonces against the current Solana testnet blockhash.</span></li>
+      <li><b>A share lands</b><span>When a hash starts with enough zero bits, the server checks it and adds your points.</span></li>
+      <li><b>It's sealed</b><span>Batches of shares are written to Solana testnet as one memo you can look up.</span></li>
+      <li><b>You get paid</b><span>The miners' part of the day's creator fees goes out in SOL, split by points between holders of 100,000 $POW.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="faq">
+  <div class="wrap split">
+    <h2>Straight answers</h2>
+    <div class="qa">
+      <details><summary>Is this real mining?</summary><p>The work is real: your device computes SHA-256 hashes, the hash Bitcoin miners use, against live Solana testnet blockhashes. Solana itself runs on proof of stake, so your hashes don't produce its blocks. They earn points here, and points are paid from $POW's creator fees.</p></details>
+      <details><summary>Do I need test SOL or a wallet connection?</summary><p>No. The keeper pays the tiny testnet fees for sealing. You only give an address to be paid at.</p></details>
+      <details><summary>Why do I have to hold $POW?</summary><p>One graphics card can out-hash thousands of browsers. The 100,000 $POW minimum and the daily cap per wallet make it expensive to take the pot with bots, so more of it reaches people. Balances are checked during the day and once more when the day ends.</p></details>
+      <details><summary>Why does a round change every minute?</summary><p>Each round uses a fresh testnet blockhash, so nobody can mine ahead of time. Your rig switches by itself.</p></details>
+      <details><summary>How much will I earn?</summary><p>It depends on trading. No trading means no creator fees and nothing to pay out. The pot and the value of a point are shown live above. If nobody qualifies one day, that day's fees move to the next.</p></details>
+      <details><summary>Will it heat up my laptop?</summary><p>It uses the threads you choose. Pick fewer threads to keep it cool, or close the tab to stop.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="#mine" aria-label="POW home">
+      <svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><use href="#pow-mark" width="100" height="100"/></svg>
+      <span>POW</span>
+    </a>
+    <div class="foot-ca">
+      <span>Contract address</span>
+      <code id="caFoot"></code>
+      <button type="button" id="caCopy">Copy</button>
+    </div>
+    <nav class="foot-links" aria-label="Links">
+      <a id="xLink" href="https://x.com/">X</a>
+      <a id="pumpLink" href="https://pump.fun">pump.fun</a>
+      <a id="dexLink" href="https://dexscreener.com/solana">DexScreener</a>
+    </nav>
+    <p class="legal">$POW is a memecoin with a working miner. It has no ties to the Solana Foundation, Anza or pump.fun. Payouts come only from creator fees and depend on trading. Nothing here is financial advice.</p>
+  </div>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pow-mark" viewBox="-60 -60 120 120">
+    <ellipse cx="-3" cy="10" rx="25" ry="35" fill="none" stroke="currentColor" stroke-width="7"/>
+    <g transform="rotate(33) translate(0 2)">
+      <path d="M0 47 L0 -47" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-36 -36 Q0 -70 36 -36 Q0 -53 -36 -36 Z" fill="currentColor"/>
+    </g>
+  </symbol>
+</svg>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

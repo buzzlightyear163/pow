@@ -1,0 +1,21 @@
+{
+  "name": "pow-site",
+  "version": "1.0.0",
+  "description": "POW: proof of work, paid in SOL.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test.mjs",
+    "mock": "VITE_API=http://localhost:5174 vite build && node scripts/mock-server.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/geist-mono": "^6.0.1"
+  },
+  "type": "module"
+}
