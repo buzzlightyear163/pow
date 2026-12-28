@@ -4,6 +4,7 @@ import './style.css';
 import { SITE, pumpUrl, dexUrl, explorerTx, explorerAddr } from './config.js';
 import * as api from './api.js';
 import { Rig, formatRate } from './miner.js';
+import { startSampler, startTestnet, startRain, startReveal, setHash, SAMPLES_PER_SECOND } from './alive.js';
 import { isSolanaAddress, shortAddr } from './lib/share.js';
 
 const $ = (id) => document.getElementById(id);
@@ -86,12 +87,16 @@ function hint(msg) {
   $('addrHint').textContent = msg || `No wallet connect, no signing. Hold ${fmt(state.hold)} $POW in this wallet to get paid.`;
 }
 
+const WARM = `Warm-up: about ${SAMPLES_PER_SECOND} real sample hashes a second, so you can see the work. They earn no points. Start mining for millions a second.`;
 function setRunning(on) {
   $('rig').classList.toggle('on', on);
   $('go').classList.toggle('on', on);
   $('go').textContent = on ? 'Stop mining' : 'Start mining';
-  $('rigState').textContent = on ? `Mining for ${shortAddr(state.address)}` : 'Rig idle';
-  if (!on) renderStream();
+  $('rigState').textContent = on ? `Mining for ${shortAddr(state.address)}` : 'Rig warm, ready to mine';
+  $('ledText').textContent = on ? 'Every light is a hash with 16 or more leading zero bits. The bright ones are shares.' : 'Every light is a sample hash. Start mining to fill the board.';
+  $('rigNote').textContent = on ? '' : WARM;
+  state.stream = [];
+  renderStream();
 }
 
 // the light board: one light per near miss, a bright one per share
@@ -111,7 +116,7 @@ function drawRig(r) {
   // fans spin faster with the hash rate (slowest 3s a turn, fastest 0.25s)
   const spin = r.rate > 0 ? Math.max(0.25, 3 - Math.log10(r.rate) / 2.5) : 3;
   document.documentElement.style.setProperty('--spin', `${spin.toFixed(2)}s`);
-  const [v, unit] = formatRate(r.rate || 0);
+  const [v, unit] = formatRate(r.rate || (r.running ? 0 : SAMPLES_PER_SECOND));
   $('rate').textContent = v;
   $('rateUnit').textContent = unit;
   $('sTotal').textContent = compact(r.total);
@@ -203,7 +208,7 @@ function drawRound(r) {
   const changed = !state.round || state.round.blockhash !== r.blockhash;
   state.round = { ...r, endsAt: Date.now() + (60 - r.age) * 1000 };
   $('roundNo').textContent = fmt(r.round);
-  $('roundHash').textContent = r.blockhash;
+  setHash($('roundHash'), r.blockhash);
   $('tDiff').textContent = `${r.difficulty} zero bits`;
   if (changed && rig?.running) rig.update({ blockhash: r.blockhash, address: state.address, difficulty: r.difficulty });
 }
@@ -212,6 +217,7 @@ let nextTry = 0;
 function tickRound() {
   if (state.round) {
     const left = Math.round((state.round.endsAt - Date.now()) / 1000);
+    $('roundBar').style.width = `${Math.max(0, Math.min(100, ((60 - left) / 60) * 100))}%`;
     $('roundLeft').textContent = left > 0 ? `new blockhash in ${left}s` : 'new blockhash soon';
     if (left > 0) return;
   }
@@ -222,7 +228,6 @@ function tickRound() {
 
 function drawBoard(b, mint) {
   $('tMiners').textContent = fmt(b.miners);
-  $('tShares').textContent = fmt(b.shares);
   const max = b.top[0]?.points || 1;
   $('boardBody').innerHTML = b.top.length
     ? b.top.map((r, i) => `<tr class="${r.address === state.address ? 'me' : ''}">
@@ -231,19 +236,20 @@ function drawBoard(b, mint) {
         <td>${fmt(r.points)}</td>
         <td>${mint && !r.paid ? '<span class="unpaid">Not holding enough $POW</span>' : `<span class="bar"><i style="width:${Math.max(4, (r.points / max) * 90)}px"></i>${fmt((r.points / (b.payable || 1)) * 100, 1)}%</span>`}</td>
       </tr>`).join('')
-    : '<tr><td colspan="4">No shares yet today. Start your rig and take the top spot.</td></tr>';
+    : [100, 74, 52, 34, 20].map((w, i) => `<tr class="open"><td class="rank">${i + 1}</td><td>${i ? 'Open spot' : '<a class="take" href="#mine">Take first place</a>'}</td><td>0</td><td><span class="bar"><i style="width:${w}px"></i></span></td></tr>`).join('');
 }
 
 function drawPot(p, b, last) {
   const none = p.feesSol == null;
-  $('potSol').textContent = none ? '–' : fmt(p.feesSol, 3);
-  $('tPot').textContent = none ? 'opens at launch' : `${fmt(p.feesSol, 2)} SOL`;
+  $('potSol').textContent = fmt(p.feesSol || 0, 3);
+  $('potLabel').textContent = none ? 'SOL in the pot. It starts filling with the first trade.' : 'SOL in creator fees today';
+  $('tPot').textContent = `${fmt(p.feesSol || 0, 2)} SOL`;
   $('splitMiners').style.width = `${p.minerShare}%`;
   $('splitPct').textContent = `${p.minerShare}%`;
   $('keepPct').textContent = `${100 - p.minerShare}%`;
-  $('potMiners').textContent = none ? '–' : `${fmt(p.toMiners, 3)} SOL`;
+  $('potMiners').textContent = `${fmt(p.toMiners || 0, 3)} SOL`;
   $('potPoints').textContent = fmt(b.points);
-  $('potPer').textContent = p.perPoint == null ? '–' : `${fmt(p.perPoint, 6)} SOL`;
+  $('potPer').textContent = p.perPoint == null ? (b.points ? 'Set when the pot fills' : 'Set by the first points') : `${fmt(p.perPoint, 6)} SOL`;
   $('potWallet').hidden = !p.vault;
   if (p.vault) $('potWallet').href = explorerAddr(p.vault);
   const btn = $('lastList');
@@ -273,7 +279,7 @@ function drawSeals(s) {
         <code>${esc(x.sig)}</code>
         <a href="${esc(explorerTx(x.sig))}">Open on explorer</a>
       </li>`).join('')
-    : `<li class="empty">${s.keeperOn ? 'No batch sealed yet. The first one goes out within a minute of the first share.' : 'The keeper is not switched on yet, so shares are counted but not sealed.'}</li>`;
+    : `<li><span class="count">15<small>shares</small></span><code>4xuBmmwL6wMRcepJ7AEaFjQxWaEnAcQZjmAcVdhC9yffsErec6yuZw8DwXtYqMNPRkQnwpZG94d9n321zdik6iH7</code><a href="${explorerTx('4xuBmmwL6wMRcepJ7AEaFjQxWaEnAcQZjmAcVdhC9yffsErec6yuZw8DwXtYqMNPRkQnwpZG94d9n321zdik6iH7')}">Open our test seal</a></li><li class="empty">${s.keeperOn ? 'No batch sealed yet. The first one goes out within a minute of the first share.' : 'The keeper is not switched on yet, so shares are counted but not sealed.'}</li>`;
 }
 
 // keep the typed address across a page reload in the Claude preview
@@ -282,8 +288,19 @@ function snapshot() { window.claude?.hot?.snapshot?.(() => ({ addr: $('addr').va
 async function boot(data) {
   setupLinks();
   setupLeds();
+  startRain($('rain'), () => rig?.running);
+  startReveal();
   setupRig();
   if (data?.addr) $('addr').value = data.addr;
+  $('rigNote').textContent = WARM;
+  drawRig(rig);
+  startTestnet();
+  startSampler({ blockhash: () => state.round?.blockhash, active: () => !rig.running, onHash: (x) => {
+    state.stream.unshift({ ...x, share: false });
+    state.stream.length = Math.min(state.stream.length, 9);
+    renderStream();
+    lightLed(x.zeros >= 5);
+  } });
   await loadState();
   setInterval(tickRound, 1000);
   setInterval(() => { if (!document.hidden) loadState(); }, 20000);
