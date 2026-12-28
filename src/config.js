@@ -10,7 +10,7 @@ export const SITE = {
   // X (Twitter) profile of the coin.
   x: 'https://x.com/',
   // Your domain, e.g. https://pow.example (used for share links only).
-  domain: '',
+  domain: 'https://powdot.fun',
 };
 
 export const pumpUrl = () => (SITE.ca ? `https://pump.fun/coin/${SITE.ca}` : 'https://pump.fun');

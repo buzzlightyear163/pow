@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>POW share image</title>
+<style>
+@font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: GeistMono; src: url(fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; }
+html, body { margin: 0; }
+/* 1200x630 link preview */
+.b { width: 1200px; height: 630px; position: relative; overflow: hidden; color: #fff; font-family: Geist;
+  background: radial-gradient(45% 80% at 72% 20%, rgba(142, 242, 255, .38), transparent 70%),
+              radial-gradient(40% 90% at 95% 95%, rgba(160, 147, 255, .5), transparent 70%),
+              radial-gradient(35% 70% at 40% 0%, rgba(83, 120, 255, .3), transparent 70%),
+              #070b16; }
+.hashes { position: absolute; top: 0; right: 0; left: 0; font-family: GeistMono; font-size: 15px; line-height: 2.1; color: rgba(142, 242, 255, .07); white-space: pre; overflow: hidden; padding-top: 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent), linear-gradient(180deg, #000, transparent); mask-image: linear-gradient(180deg, #000 0%, transparent 85%); }
+.copy { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
+h1 { margin: 0; font-weight: 600; font-size: 86px; letter-spacing: -0.045em; line-height: 1; }
+.live { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 9px 18px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); font-size: 22px; color: #dfe7ff; }
+.live i { width: 10px; height: 10px; border-radius: 50%; background: #8ef2ff; box-shadow: 0 0 12px #8ef2ff; }
+</style></head>
+<body>
+<div class="b">
+  <div class="hashes" id="h"></div>
+  <div class="copy">
+    <h1>Proof of work, paid in SOL.</h1>
+    <span class="live"><i></i>Live on Solana testnet</span>
+  </div>
+</div>
+<script>
+// faint lines of hashes that start with zeros, as texture
+const hex = '0123456789abcdef';
+let out = '';
+for (let r = 0; r < 18; r++) {
+  let line = '';
+  for (let k = 0; k < 3; k++) {
+    const z = 4 + ((r * 7 + k * 3) % 5);
+    line += '0'.repeat(z);
+    for (let i = z; i < 40; i++) line += hex[(r * 31 + k * 17 + i * 13) % 16];
+    line += '    ';
+  }
+  out += line + '\n';
+}
+document.getElementById('h').textContent = out;
+</script>
+</body></html>

@@ -4,8 +4,8 @@
 @font-face { font-family: Geist; src: url(fonts/geist.woff2) format('woff2'); font-weight: 100 900; }
 @font-face { font-family: GeistMono; src: url(fonts/geist-mono.woff2) format('woff2'); font-weight: 100 900; }
 html, body { margin: 0; }
-/* 1500x500. Text sits right of centre; the bottom-left corner (where X puts the profile picture) stays empty. */
-.b { width: 1500px; height: 500px; position: relative; overflow: hidden; color: #fff; font-family: Geist;
+/* 1500x600, rendered at 2x = 3000x1200 (X's header format). The bottom-left corner, where X puts the profile picture, stays empty. */
+.b { width: 1500px; height: 600px; position: relative; overflow: hidden; color: #fff; font-family: Geist;
   background: radial-gradient(45% 80% at 72% 20%, rgba(142, 242, 255, .38), transparent 70%),
               radial-gradient(40% 90% at 95% 95%, rgba(160, 147, 255, .5), transparent 70%),
               radial-gradient(35% 70% at 40% 0%, rgba(83, 120, 255, .3), transparent 70%),
@@ -28,7 +28,7 @@ h1 { margin: 0; font-weight: 600; font-size: 92px; letter-spacing: -0.045em; lin
 // faint lines of hashes that start with zeros, as texture
 const hex = '0123456789abcdef';
 let out = '';
-for (let r = 0; r < 14; r++) {
+for (let r = 0; r < 18; r++) {
   let line = '';
   for (let k = 0; k < 3; k++) {
     const z = 4 + ((r * 7 + k * 3) % 5);
